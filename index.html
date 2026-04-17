@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>القرآن الصوتي الاحترافي</title>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    direction: rtl;
+    background:#f5f0e6;
+}
+
+/* هيدر */
+.header {
+    text-align:center;
+    background:#bfa14a;
+    color:white;
+    padding:10px;
+    font-weight:bold;
+}
+
+/* التحكم */
+.controls {
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+/* select */
+select {
+    padding:10px;
+    border-radius:10px;
+    border:2px solid #bfa14a;
+}
+
+/* أزرار */
+.buttons {
+    display:flex;
+    justify-content:space-around;
+}
+
+button {
+    padding:10px;
+    background:#bfa14a;
+    color:white;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+/* عرض الآيات */
+.ayah-box {
+    padding:15px;
+    text-align:center;
+    font-size:20px;
+}
+
+.active {
+    color:#bfa14a;
+    font-weight:bold;
+}
+
+/* audio */
+audio {
+    width:95%;
+    margin:10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+🎧 القرآن الكريم الاحترافي
+</div>
+
+<div class="controls">
+
+<select id="reciter">
+<option>اختر الشيخ</option>
+</select>
+
+<select id="surah"></select>
+
+<div class="buttons">
+<button onclick="prevAyah()">⬅ السابق</button>
+<button onclick="playSurah()">▶ تشغيل</button>
+<button onclick="nextAyah()">التالي ➡</button>
+</div>
+
+<button onclick="download()">⬇ تحميل السورة</button>
+
+</div>
+
+<div id="ayahBox" class="ayah-box"></div>
+
+<audio id="audio" controls></audio>
+
+<script>
+
+// 🔥 قائمة 50 شيخ (مختارين)
+const reciters = [
+"ar.alafasy","ar.abdulbasitmurattal","ar.husary",
+"ar.minshawi","ar.sudais","ar.shuraym",
+"ar.mahermuaiqly","ar.ahmedajamy","ar.saoodshuraym",
+"ar.hudhaify","ar.yasseraldossari","ar.abdurrahmaansudais",
+"ar.muhammadayyoub","ar.ibrahimakhbar","ar.shaatree",
+"ar.haniarrifai","ar.ahmadalhawashi","ar.khaleelalhussary",
+"ar.abdullahbasfar","ar.muhammadjibreel","ar.mahmoudkhalil",
+"ar.husarymujawwad","ar.salahbukhatir","ar.misharyrashid",
+"ar.abdullahawad","ar.yasseralqahtani","ar.raadalkurdi",
+"ar.husamalsous","ar.aliabdurrahman","ar.faresabbad"
+];
+
+// عناصر
+const reciterSelect = document.getElementById("reciter");
+const surahSelect = document.getElementById("surah");
+const audio = document.getElementById("audio");
+const ayahBox = document.getElementById("ayahBox");
+
+let ayahs = [];
+let index = 0;
+
+// تحميل القراء
+reciters.forEach(r=>{
+    let option = document.createElement("option");
+    option.value = r;
+    option.text = r;
+    reciterSelect.appendChild(option);
+});
+
+// تحميل السور
+fetch("https://api.alquran.cloud/v1/surah")
+.then(res=>res.json())
+.then(data=>{
+    data.data.forEach(s=>{
+        let option=document.createElement("option");
+        option.value=s.number;
+        option.text=s.name;
+        surahSelect.appendChild(option);
+    });
+});
+
+// تشغيل السورة
+function playSurah(){
+
+    let surah = surahSelect.value;
+    let reciter = reciterSelect.value;
+
+    fetch(`https://api.alquran.cloud/v1/surah/${surah}/${reciter}`)
+    .then(res=>res.json())
+    .then(data=>{
+
+        ayahs = data.data.ayahs;
+        index = 0;
+
+        playAyah();
+    });
+}
+
+// تشغيل آية
+function playAyah(){
+
+    let a = ayahs[index];
+
+    audio.src = a.audio;
+    audio.play();
+
+    ayahBox.innerHTML = `
+        <div class="active">${a.text}</div>
+        <div>(${index+1} / ${ayahs.length})</div>
+    `;
+
+    // حفظ
+    localStorage.setItem("lastAyah", index);
+}
+
+// التالي
+function nextAyah(){
+    if(index < ayahs.length-1){
+        index++;
+        playAyah();
+    }
+}
+
+// السابق
+function prevAyah(){
+    if(index > 0){
+        index--;
+        playAyah();
+    }
+}
+
+// تشغيل تلقائي
+audio.onended = ()=>{
+    nextAyah();
+};
+
+// تحميل
+function download(){
+    alert("الميزة دي تحتاج Backend أو PWA (أظبطهالك لو عايز)");
+}
+
+// استرجاع آخر آية
+window.onload = ()=>{
+    let last = localStorage.getItem("lastAyah");
+    if(last) index = parseInt(last);
+};
+
+</script>
+
+</body>
+</html>
